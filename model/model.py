@@ -13,6 +13,28 @@ class Model:
         importo medio per bonifico >= threshold (euro)
         """
         # TODO
+        # Svuoto il grafo, così posso richiamare il metodo più volte con soglie diverse
+        self.G.clear()
+
+        # Nodi: tutte le filiali, comprese quelle senza collegamenti validi
+        self._nodes = DAO.read_all_filiali()
+        for filiale in self._nodes:
+            self.G.add_node(filiale)
+
+        # Mappa id -> Filiale, per risalire ai nodi a partire dagli id restituiti dalla query
+        mappa_filiali = {}
+        for filiale in self._nodes:
+            mappa_filiali[filiale.id] = filiale
+
+        # Archi: valore del collegamento = somma degli importi / numero di bonifici
+        for row in DAO.read_collegamenti():
+            valore = float(row["somma_importi"]) / row["num_bonifici"]
+            if valore >= threshold:
+                f1 = mappa_filiali[row["id_filiale_1"]]
+                f2 = mappa_filiali[row["id_filiale_2"]]
+                self.G.add_edge(f1, f2, weight=valore)
+
+        self._edges = self.G.edges(data=True)
 
     def get_num_edges(self):
         """
@@ -20,6 +42,7 @@ class Model:
         :return: numero di edges del grafo
         """
         # TODO
+        return self.G.number_of_edges()
 
     def get_num_nodes(self):
         """
@@ -27,6 +50,7 @@ class Model:
         :return: numero di nodi del grafo
         """
         # TODO
+        return self.G.number_of_nodes()
 
     def get_all_edges(self):
         """
@@ -34,3 +58,4 @@ class Model:
         :return: gli edges del grafo con gli attributi (il weight)
         """
         # TODO
+        return self.G.edges(data=True)
